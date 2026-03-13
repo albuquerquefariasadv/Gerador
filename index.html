@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Albuquerque &amp; Farias — Gerador de Documentos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --azul: #3D3DB4;
+    --azul-claro: #5C5CE0;
+    --azul-escuro: #2A2A8A;
+    --preto: #0D0D1A;
+    --cinza: #F4F4F8;
+    --cinza2: #E2E2EC;
+    --texto: #1A1A2E;
+    --branco: #FFFFFF;
+    --sombra: 0 4px 24px rgba(61,61,180,0.10);
+    --borda: 1px solid #DEDEE8;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #EEEEF7;
+    color: var(--texto);
+    min-height: 100vh;
+  }
+
+  /* ─── TOPO ─── */
+  header {
+    background: var(--azul-escuro);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  header img { height: 38px; }
+  header .nome {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--branco);
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+  header .nome span {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 400;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.65);
+    margin-top: 1px;
+  }
+
+  /* ─── LAYOUT ─── */
+  main {
+    max-width: 740px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* ─── SELETOR DE TIPO ─── */
+  .tipo-titulo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--azul-escuro);
+    margin-bottom: 18px;
+  }
+  .tipos { display: flex; flex-direction: column; gap: 0; margin-bottom: 4px; }
+  .tipo-radio { display: none; }
+  .tipo-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 16px;
+    border-bottom: 1px solid var(--cinza2);
+    cursor: pointer;
+    transition: background .15s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .tipo-item:first-of-type { border-radius: 10px 10px 0 0; }
+  .tipo-item:last-of-type  { border-radius: 0 0 10px 10px; border-bottom: none; }
+  .tipo-item:active { background: #ECECF9; }
+  .tipo-radio:checked + .tipo-item {
+    background: #EEEEFF;
+    border-left: 4px solid var(--azul);
+    padding-left: 12px;
+  }
+  .tipo-item .icone { font-size: 1.4rem; flex-shrink: 0; }
+  .tipo-item .label {
+    font-size: 0.97rem;
+    font-weight: 600;
+    color: var(--texto);
+    flex: 1;
+  }
+  .tipo-item .check-circle {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--cinza2);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .tipo-radio:checked + .tipo-item .check-circle {
+    background: var(--azul);
+    border-color: var(--azul);
+  }
+  .tipo-radio:checked + .tipo-item .check-circle::after {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: white;
+  }
+
+  /* ─── CARD FORM ─── */
+  .card {
+    background: var(--branco);
+    border-radius: 16px;
+    padding: 28px 28px;
+    box-shadow: var(--sombra);
+    border: var(--borda);
+    margin-bottom: 20px;
+  }
+  .card-titulo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--azul-escuro);
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--cinza2);
+  }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid1 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+
+  .campo { display: flex; flex-direction: column; gap: 5px; }
+  .campo label { font-size: 0.75rem; font-weight: 600; color: #555570; text-transform: uppercase; letter-spacing: 0.06em; }
+  .campo input, .campo select, .campo textarea {
+    border: 1.5px solid var(--cinza2);
+    border-radius: 9px;
+    padding: 10px 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    color: var(--texto);
+    background: var(--cinza);
+    outline: none;
+    transition: border-color .15s;
+    width: 100%;
+  }
+  .campo input:focus, .campo select:focus, .campo textarea:focus {
+    border-color: var(--azul-claro);
+    background: var(--branco);
+  }
+  .campo textarea { resize: vertical; min-height: 70px; }
+
+  /* ─── DOCS SELEÇÃO ─── */
+  .docs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .doc-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--cinza);
+    border: 1.5px solid var(--cinza2);
+    border-radius: 9px;
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+  }
+  .doc-check:hover { border-color: var(--azul-claro); }
+  .doc-check input[type=checkbox] { accent-color: var(--azul); width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+  .doc-check span { font-size: 0.83rem; font-weight: 500; color: var(--texto); }
+
+  /* ─── CAMPOS ESPECÍFICOS ─── */
+  .secao-especifica { margin-top: 18px; }
+  .secao-titulo {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--azul);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .secao-titulo::after { content: ''; flex: 1; height: 1px; background: var(--cinza2); }
+
+  /* ─── BOTÃO GERAR ─── */
+  .btn-gerar {
+    width: 100%;
+    background: linear-gradient(135deg, var(--azul) 0%, var(--azul-claro) 100%);
+    color: var(--branco);
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all .2s;
+    box-shadow: 0 4px 16px rgba(61,61,180,0.30);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .btn-gerar:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(61,61,180,0.40); }
+  .btn-gerar:active { transform: translateY(0); }
+  .btn-gerar:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--azul-escuro);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    z-index: 999;
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ─── RESPONSIVO ─── */
+  @media (max-width: 520px) {
+    .tipos { grid-template-columns: 1fr 1fr; }
+    .grid2 { grid-template-columns: 1fr; }
+    .docs-grid { grid-template-columns: 1fr; }
+    .card { padding: 20px 16px; }
+    main { padding: 20px 12px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <img id="headerIcon" src="" alt="Logo" onerror="this.style.display='none'" />
+  <div class="nome">
+    Albuquerque &amp; Farias
+    <span>Advocacia e Consultoria Jurídica</span>
+  </div>
+</header>
+
+<main>
+  <p class="tipo-titulo">Gerar Documentos</p>
+
+  <!-- TIPO DE AÇÃO -->
+  <div class="card">
+    <div class="card-titulo">Tipo de Ação</div>
+    <div class="tipos">
+      <input type="radio" name="tipoAcao" id="radio-previdenciario" class="tipo-radio" value="previdenciario" checked onchange="setTipo('previdenciario')" />
+      <label class="tipo-item" for="radio-previdenciario">
+        <span class="icone">⚖️</span>
+        <span class="label">Previdenciário</span>
+        <span class="check-circle"></span>
+      </label>
+
+      <input type="radio" name="tipoAcao" id="radio-trabalhista" class="tipo-radio" value="trabalhista" onchange="setTipo('trabalhista')" />
+      <label class="tipo-item" for="radio-trabalhista">
+        <span class="icone">👷</span>
+        <span class="label">Trabalhista</span>
+        <span class="check-circle"></span>
+      </label>
+
+      <input type="radio" name="tipoAcao" id="radio-civel" class="tipo-radio" value="civel" onchange="setTipo('civel')" />
+      <label class="tipo-item" for="radio-civel">
+        <span class="icone">🏛️</span>
+        <span class="label">Cível</span>
+        <span class="check-circle"></span>
+      </label>
+    </div>
+
+    <!-- DOCUMENTOS A GERAR -->
+    <div class="card-titulo" style="margin-top:4px;">Documentos a Gerar</div>
+    <div class="docs-grid">
+      <label class="doc-check"><input type="checkbox" id="doc-contrato" checked /><span>📄 Contrato de Honorários</span></label>
+      <label class="doc-check"><input type="checkbox" id="doc-procuracao" checked /><span>📋 Procuração</span></label>
+      <label class="doc-check"><input type="checkbox" id="doc-hipos" checked /><span>📝 Decl. Hipossuficiência</span></label>
+      <label class="doc-check"><input type="checkbox" id="doc-resid" checked /><span>🏠 Decl. Residência</span></label>
+    </div>
+  </div>
+
+  <!-- DADOS DO CLIENTE -->
+  <div class="card">
+    <div class="card-titulo">Dados do Cliente</div>
+    <div class="grid1">
+      <div class="campo">
+        <label>Nome Completo *</label>
+        <input type="text" id="nome" placeholder="Ex: João da Silva Santos" />
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="campo">
+        <label>CPF *</label>
+        <input type="text" id="cpf" placeholder="000.000.000-00" maxlength="14" />
+      </div>
+      <div class="campo">
+        <label>RG</label>
+        <input type="text" id="rg" placeholder="0000000" />
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="campo">
+        <label>Estado Civil</label>
+        <select id="estadoCivil">
+          <option value="solteiro(a)">Solteiro(a)</option>
+          <option value="casado(a)">Casado(a)</option>
+          <option value="divorciado(a)">Divorciado(a)</option>
+          <option value="viúvo(a)">Viúvo(a)</option>
+          <option value="união estável">União Estável</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Profissão</label>
+        <input type="text" id="profissao" placeholder="Ex: Agricultor" />
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="campo">
+        <label>Nacionalidade</label>
+        <input type="text" id="nacionalidade" placeholder="Brasileiro(a)" value="brasileiro(a)" />
+      </div>
+      <div class="campo">
+        <label>Data de Nascimento</label>
+        <input type="text" id="nascimento" placeholder="DD/MM/AAAA" maxlength="10" />
+      </div>
+    </div>
+    <div class="grid1" style="margin-top:14px;">
+      <div class="campo">
+        <label>Endereço Completo *</label>
+        <input type="text" id="endereco" placeholder="Rua, número, bairro, cidade/UF, CEP" />
+      </div>
+    </div>
+  </div>
+
+  <!-- CAMPOS DO CONTRATO -->
+  <div class="card" id="card-contrato">
+    <div class="card-titulo">Detalhes do Contrato</div>
+
+    <!-- PREVIDENCIÁRIO -->
+    <div id="campos-prev">
+      <div class="secao-titulo">Objeto do Benefício</div>
+      <div class="campo">
+        <label>Tipo de Benefício *</label>
+        <select id="beneficio">
+          <option value="aposentadoria por invalidez">Aposentadoria por Invalidez</option>
+          <option value="aposentadoria por tempo de contribuição">Aposentadoria por Tempo de Contribuição</option>
+          <option value="aposentadoria por idade">Aposentadoria por Idade</option>
+          <option value="auxílio-doença">Auxílio-Doença</option>
+          <option value="auxílio-acidente">Auxílio-Acidente</option>
+          <option value="pensão por morte">Pensão por Morte</option>
+          <option value="salário-maternidade">Salário-Maternidade</option>
+          <option value="benefício de prestação continuada (BPC/LOAS)">BPC/LOAS</option>
+          <option value="revisão de benefício">Revisão de Benefício</option>
+        </select>
+      </div>
+      <div class="grid2" style="margin-top:14px;">
+        <div class="campo">
+          <label>Honorários (%)</label>
+          <input type="text" id="honorarios-perc" value="30" placeholder="30" />
+        </div>
+        <div class="campo">
+          <label>Mínimo (R$)</label>
+          <input type="text" id="honorarios-min" value="2.000,00" placeholder="2.000,00" />
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:14px;">
+        <div class="campo">
+          <label>Multa por Atraso (%)</label>
+          <input type="text" id="multa-perc" value="10" placeholder="10" />
+        </div>
+        <div class="campo">
+          <label>Honorários por Mês Rescisão (R$)</label>
+          <input type="text" id="rescisao-mensal" value="500,00" placeholder="500,00" />
+        </div>
+      </div>
+    </div>
+
+    <!-- TRABALHISTA / CÍVEL -->
+    <div id="campos-trab" style="display:none;">
+      <div class="secao-titulo">Objeto da Ação</div>
+      <div class="campo">
+        <label>Assunto da Ação *</label>
+        <input type="text" id="assunto-acao" placeholder="Ex: Indenização por Danos Morais" />
+      </div>
+      <div class="campo" style="margin-top:14px;">
+        <label>Foro da Comarca</label>
+        <input type="text" id="foro-comarca" value="Maceió/AL" placeholder="Maceió/AL" />
+      </div>
+      <div class="grid2" style="margin-top:14px;">
+        <div class="campo">
+          <label>Honorários (%)</label>
+          <input type="text" id="honorarios-trab-perc" value="30" />
+        </div>
+        <div class="campo">
+          <label>Mínimo (R$)</label>
+          <input type="text" id="honorarios-trab-min" value="2.000,00" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA -->
+  <div class="card">
+    <div class="card-titulo">Data dos Documentos</div>
+    <div class="campo">
+      <label>Data por Extenso</label>
+      <input type="text" id="data-extenso" placeholder="13 de março de 2026" />
+    </div>
+  </div>
+
+  <!-- BOTÃO -->
+  <button class="btn-gerar" onclick="gerarPDF()">
+    <span>⬇</span>
+    <span>Gerar PDF</span>
+  </button>
+</main>
+
+<div class="toast" id="toast">✅ PDF gerado com sucesso!</div>
+
+<script>
+// ─── ÍCONE ───
+const ICON_B64 = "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";
+document.getElementById('headerIcon').src = 'data:image/jpeg;base64,' + ICON_B64;
+
+// ─── ESTADO ───
+let tipoAtual = 'previdenciario';
+
+// Data automática
+function dataHoje() {
+  const d = new Date();
+  const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  return `${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+}
+document.getElementById('data-extenso').value = dataHoje();
+
+// Máscara CPF
+document.getElementById('cpf').addEventListener('input', function(e) {
+  let v = e.target.value.replace(/\D/g,'');
+  v = v.replace(/(\d{3})(\d)/,'$1.$2');
+  v = v.replace(/(\d{3})(\d)/,'$1.$2');
+  v = v.replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+  e.target.value = v;
+});
+
+// Máscara data nascimento
+document.getElementById('nascimento').addEventListener('input', function(e) {
+  let v = e.target.value.replace(/\D/g,'');
+  v = v.replace(/(\d{2})(\d)/,'$1/$2');
+  v = v.replace(/(\d{2})(\d)/,'$1/$2');
+  e.target.value = v;
+});
+
+function setTipo(t) {
+  tipoAtual = t;
+  document.getElementById('campos-prev').style.display = t === 'previdenciario' ? '' : 'none';
+  document.getElementById('campos-trab').style.display = t !== 'previdenciario' ? '' : 'none';
+}
+
+// ─── JSPDF ───
+function showToast(msg, ok=true) {
+  const t = document.getElementById('toast');
+  t.textContent = (ok ? '✅ ' : '❌ ') + msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function val(id) { return (document.getElementById(id)?.value || '').trim(); }
+function chk(id) { return document.getElementById(id)?.checked; }
+
+// ─── GERAÇÃO PDF ───
+async function gerarPDF() {
+  const nome = val('nome');
+  const cpf = val('cpf');
+  const endereco = val('endereco');
+  if (!nome || !cpf || !endereco) {
+    showToast('Preencha Nome, CPF e Endereço!', false); return;
+  }
+
+  const btn = document.querySelector('.btn-gerar');
+  btn.disabled = true; btn.children[1].textContent = 'Gerando…';
+
+  try {
+    const { jsPDF } = window.jspdf;
+
+    const dados = {
+      nome, cpf,
+      rg: val('rg') || '_____________',
+      estadoCivil: val('estadoCivil'),
+      profissao: val('profissao') || '_____________',
+      nacionalidade: val('nacionalidade') || 'brasileiro(a)',
+      nascimento: val('nascimento') || '_____________',
+      endereco,
+      data: val('data-extenso') || dataHoje(),
+      tipo: tipoAtual,
+      // prev
+      beneficio: val('beneficio'),
+      honorPerc: val('honorarios-perc') || '30',
+      honorMin: val('honorarios-min') || '2.000,00',
+      multaPerc: val('multa-perc') || '10',
+      rescisaoMensal: val('rescisao-mensal') || '500,00',
+      // trab/civel
+      assunto: val('assunto-acao') || '_____________',
+      foro: val('foro-comarca') || 'Maceió/AL',
+      honorTrabPerc: val('honorarios-trab-perc') || '30',
+      honorTrabMin: val('honorarios-trab-min') || '2.000,00',
+    };
+
+    const docsParaGerar = [];
+    if (chk('doc-contrato')) docsParaGerar.push('contrato');
+    if (chk('doc-procuracao')) docsParaGerar.push('procuracao');
+    if (chk('doc-hipos')) docsParaGerar.push('hipos');
+    if (chk('doc-resid')) docsParaGerar.push('resid');
+
+    if (!docsParaGerar.length) { showToast('Selecione ao menos um documento!', false); return; }
+
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+
+    let primeiroDoc = true;
+    for (const tipo of docsParaGerar) {
+      if (!primeiroDoc) doc.addPage();
+      primeiroDoc = false;
+      await renderDoc(doc, tipo, dados);
+    }
+
+    const nomeArq = nome.split(' ')[0] + '_Documentos_' + tipoAtual + '.pdf';
+    doc.save(nomeArq);
+    showToast('PDF gerado com sucesso!');
+  } catch(e) {
+    console.error(e);
+    showToast('Erro ao gerar PDF. Tente novamente.', false);
+  }
+
+  btn.disabled = false; btn.children[1].textContent = 'Gerar PDF';
+}
+
+// ─── CONSTANTES DE LAYOUT ───
+const ML = 13, MR = 197, MT = 15, MB = 281;
+const LW = MR - ML; // largura útil = 170mm
+const ROD_H = 10; // altura rodapé reservada
+
+// ─── CABEÇALHO ───
+async function addHeader(doc, iconB64) {
+  // Fundo azul escuro no topo — altura 20mm (era 26)
+  doc.setFillColor(42, 42, 138);
+  doc.rect(0, 0, 210, 20, 'F');
+
+  try {
+    doc.addImage('data:image/jpeg;base64,'+iconB64, 'JPEG', ML, 3, 11, 11);
+  } catch(e) {}
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(11);
+  doc.text('ALBUQUERQUE & FARIAS', 35, 9.5);
+  doc.setFont('times', 'normal');
+  doc.setFontSize(7);
+  doc.setCharSpace(1);
+  doc.text('ADVOCACIA E CONSULTORIA JURÍDICA', 35, 14.5);
+  doc.setCharSpace(0);
+
+  doc.setTextColor(40, 40, 40);
+}
+
+// ─── RODAPÉ ───
+function addFooter(doc, pageNum, totalPages) {
+  const y = MB + 4;
+
+  doc.setFont('times', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(80, 80, 80);
+  doc.text('(82) 99613-3349 - contato.albuquerquefarias@gmail.com', 105, y + 1, { align: 'center' });
+  doc.setTextColor(40, 40, 40);
+}
+
+// ─── TEXTO JUSTIFICADO ───
+function addJustifiedText(doc, lines, x, y, lineH, maxW) {
+  for (const line of lines) {
+    const words = line.split(' ').filter(w => w.length > 0);
+    if (words.length <= 1 || line.trim() === '') {
+      doc.text(line, x, y);
+    } else {
+      const textW = doc.getTextWidth(line);
+      if (textW >= maxW * 0.8) {
+        const spaces = words.length - 1;
+        const spaceExtra = (maxW - doc.getTextWidth(words.join(''))) / spaces;
+        let cx = x;
+        words.forEach((w, i) => {
+          doc.text(w, cx, y);
+          if (i < words.length - 1) cx += doc.getTextWidth(w) + spaceExtra;
+        });
+      } else {
+        doc.text(line, x, y);
+      }
+    }
+    y += lineH;
+  }
+  return y;
+}
+
+// ─── WRAPPER MULTI-PÁGINA ───
+class DocWriter {
+  constructor(doc, dadosIcone) {
+    this.doc = doc;
+    this.icon = dadosIcone;
+    this.y = MT + 22; // começa abaixo do cabeçalho (header agora 20mm)
+    this.page = 1;
+    this.lineH = 6.2;
+  }
+
+  async initPage() {
+    await addHeader(this.doc, this.icon);
+    addFooter(this.doc, this.page, '?');
+  }
+
+  needsNewPage(h) {
+    return (this.y + h) > (MB - ROD_H);
+  }
+
+  async newPage() {
+    this.doc.addPage();
+    this.page++;
+    this.y = MT + 22;
+    await this.initPage();
+  }
+
+  async ensureSpace(h) {
+    if (this.needsNewPage(h)) await this.newPage();
+  }
+
+  async writeParagraph(text, opts = {}) {
+    const {
+      bold = false, fontSize = 12, indent = 0,
+      spaceBefore = 1.5, spaceAfter = 5, centered = false,
+      color = [40,40,40], noJustify = false
+    } = opts;
+
+    this.doc.setFont('times', bold ? 'bold' : 'normal');
+    this.doc.setFontSize(fontSize);
+    this.doc.setTextColor(...color);
+
+    const maxW = LW - indent;
+    const lines = this.doc.splitTextToSize(text, maxW);
+    const totalH = lines.length * this.lineH + spaceBefore + spaceAfter;
+
+    await this.ensureSpace(totalH);
+    this.y += spaceBefore;
+
+    if (centered) {
+      for (const l of lines) {
+        this.doc.text(l, 105, this.y, { align: 'center' });
+        this.y += this.lineH;
+      }
+    } else if (noJustify) {
+      for (const l of lines) {
+        this.doc.text(l, ML + indent, this.y);
+        this.y += this.lineH;
+      }
+    } else {
+      for (let i = 0; i < lines.length; i++) {
+        const isLast = i === lines.length - 1;
+        if (isLast) {
+          this.doc.text(lines[i], ML + indent, this.y);
+        } else {
+          const words = lines[i].split(' ').filter(w => w);
+          const textW2 = this.doc.getTextWidth(words.join(' '));
+          if (words.length <= 1 || textW2 < maxW * 0.75) {
+            this.doc.text(lines[i], ML + indent, this.y);
+          } else {
+            const spaceNeeded = maxW - this.doc.getTextWidth(words.join(''));
+            const extraPerSpace = spaceNeeded / (words.length - 1);
+            let cx = ML + indent;
+            words.forEach((w, j) => {
+              this.doc.text(w, cx, this.y);
+              if (j < words.length - 1) cx += this.doc.getTextWidth(w) + extraPerSpace;
+            });
+          }
+        }
+        this.y += this.lineH;
+      }
+    }
+    this.y += spaceAfter;
+  }
+
+  async writeTitle(text, sub = false, noLine = false, titleColor = null) {
+    const color = titleColor || (sub ? [42,42,138] : [20,20,80]);
+    await this.writeParagraph(text, {
+      bold: true, fontSize: sub ? 12 : 13,
+      centered: true, spaceBefore: 4, spaceAfter: sub ? 1 : 3,
+      color
+    });
+    if (!sub && !noLine) {
+      // linha decorativa
+      await this.ensureSpace(3);
+      this.doc.setDrawColor(42,42,138);
+      this.doc.setLineWidth(0.5);
+      this.doc.line(ML, this.y, MR, this.y);
+      this.y += 4;
+    }
+  }
+
+  async writeClause(clausula, texto) {
+    await this.writeParagraph(clausula + ' ' + texto, { bold: false, spaceBefore: 3, spaceAfter: 2 });
+  }
+
+  async writeTableRow(campos) {
+    // uma linha de tabela simples
+    await this.ensureSpace(6);
+    this.doc.setFontSize(12);
+    this.doc.setTextColor(40,40,40);
+    const colW = LW / campos.length;
+    campos.forEach((c, i) => {
+      const x = ML + i * colW;
+      this.doc.setFont('times', 'bold');
+      const labelStr = c.label + ': ';
+      this.doc.text(labelStr, x, this.y);
+      this.doc.setFont('times', 'normal');
+      this.doc.text(c.value || '', x + this.doc.getTextWidth(labelStr), this.y);
+    });
+    this.y += 6;
+  }
+
+  async writeLine() {
+    await this.ensureSpace(4);
+    this.doc.setDrawColor(200,200,200);
+    this.doc.setLineWidth(0.2);
+    this.doc.line(ML, this.y, MR, this.y);
+    this.y += 4;
+  }
+
+  async writeSignature(d) {
+    const neededH = 52;
+    if (this.needsNewPage(neededH)) await this.newPage();
+
+    this.y += 6;
+    await this.writeParagraph(`Maceió/AL, ${d.data}.`, { centered: true, noJustify: true, fontSize: 12, spaceAfter: 10 });
+
+    const midX = 105;
+    this.doc.setDrawColor(60,60,60); this.doc.setLineWidth(0.4);
+    this.doc.line(ML + 5, this.y, midX - 5, this.y);
+    this.doc.line(midX + 5, this.y, MR - 5, this.y);
+    this.y += 4;
+
+    this.doc.setFont('times', 'normal'); this.doc.setFontSize(12);
+    this.doc.text(d.nome, ML + 5 + (midX - ML - 10)/2, this.y, { align: 'center' });
+    this.doc.text('Rafaely Kelly Albuquerque Farias', midX + 5 + (MR - midX - 10)/2, this.y, { align: 'center' });
+    this.y += 4;
+
+    this.doc.text('Contratante', ML + 5 + (midX - ML - 10)/2, this.y, { align: 'center' });
+    this.doc.text('OAB/AL 19.712', midX + 5 + (MR - midX - 10)/2, this.y, { align: 'center' });
+    this.y += 10;
+
+    this.doc.line(ML + 5, this.y, midX - 5, this.y);
+    this.doc.line(midX + 5, this.y, MR - 5, this.y);
+    this.y += 4;
+
+    this.doc.setFontSize(12);
+    this.doc.text('Murilo Albuquerque Farias Pereira da Silva', ML + 5 + (midX - ML - 10)/2, this.y, { align: 'center' });
+    this.doc.text('Testemunha: _________________ CPF: ____________', midX + 5, this.y);
+    this.y += 4;
+    this.doc.text('OAB/AL 19.325', ML + 5 + (midX - ML - 10)/2, this.y, { align: 'center' });
+    this.y += 8;
+
+    this.doc.setDrawColor(60,60,60);
+    this.doc.line(ML + 5, this.y, midX - 5, this.y);
+    this.y += 4;
+    this.doc.text('Testemunha: _________________ CPF: ____________', ML + 5, this.y);
+    this.y += 8;
+  }
+
+  async writeAssSign(d) {
+    const neededH = 30;
+    if (this.needsNewPage(neededH)) await this.newPage();
+
+    this.y += 6;
+    await this.writeParagraph(`${d.cidade || 'Maceió/AL'}, ${d.data}.`, { centered: true, noJustify: true, fontSize: 12, spaceAfter: 10 });
+
+    this.doc.setDrawColor(60,60,60); this.doc.setLineWidth(0.4);
+    this.doc.line(ML + 30, this.y, MR - 30, this.y);
+    this.y += 4;
+
+    this.doc.setFont('times', 'normal'); this.doc.setFontSize(12);
+    this.doc.text(d.nome, 105, this.y, { align: 'center' });
+    this.y += 4.5;
+    this.doc.text(d.cpf, 105, this.y, { align: 'center' });
+    this.y += 10;
+  }
+}
+
+// ─── RENDER CADA DOC ───
+async function renderDoc(doc, tipo, d) {
+  // Declarações não têm cabeçalho nem rodapé
+  const semCabecalho = (tipo === 'hipos' || tipo === 'resid');
+  const w = new DocWriter(doc, ICON_B64);
+
+  if (semCabecalho) {
+    w.y = MT + 10; // começa mais alto sem o cabeçalho
+  } else {
+    await w.initPage();
+  }
+
+  // Sobrescreve newPage para declarações (sem header/footer nas páginas seguintes)
+  if (semCabecalho) {
+    w.newPage = async function() {
+      this.doc.addPage();
+      this.page++;
+      this.y = MT + 10;
+    };
+  }
+
+  if (tipo === 'contrato') {
+    if (d.tipo === 'previdenciario') await renderContratoPrevidenciario(w, d);
+    else await renderContratoTrabCivel(w, d);
+  } else if (tipo === 'procuracao') {
+    if (d.tipo === 'previdenciario') await renderProcuracaoPrevidenciaria(w, d);
+    else await renderProcuracaoTrabCivel(w, d);
+  } else if (tipo === 'hipos') {
+    await renderHipossuficiencia(w, d);
+  } else if (tipo === 'resid') {
+    await renderResidencia(w, d);
+  }
+}
+
+// ─────────────────────────────────────────────────────
+// CONTRATO PREVIDENCIÁRIO — fiel ao docx enviado
+// ─────────────────────────────────────────────────────
+async function renderContratoPrevidenciario(w, d) {
+  const doc  = w.doc;
+  const AZUL = [47, 84, 150];
+  const PRET = [40, 40, 40];
+  const lh   = 4.8;
+  const rowH = 6;
+  const pad  = 2.5;
+
+  // ── helper: parágrafo com label negrito + texto normal, justificado ──
+  async function clausulaPara(label, texto, opts = {}) {
+    const { spaceBefore = 2, spaceAfter = 2 } = opts;
+    doc.setFontSize(10);
+    doc.setFont('times', 'bold');
+    const labelStr = label + ' ';
+    const labelW = doc.getTextWidth(labelStr);
+    doc.setFont('times', 'normal');
+    const allWords = texto.split(' ').filter(ww => ww);
+    // monta primeira linha
+    let firstLine = '', firstWords = [];
+    for (const ww of allWords) {
+      const test = firstLine ? firstLine + ' ' + ww : ww;
+      if (doc.getTextWidth(test) <= LW - labelW) { firstLine = test; firstWords.push(ww); }
+      else break;
+    }
+    const restText = allWords.slice(firstWords.length).join(' ');
+    const restLines = restText ? doc.splitTextToSize(restText, LW) : [];
+    const totalLines = 1 + restLines.length;
+    const totalH = totalLines * lh + spaceBefore + spaceAfter;
+    await w.ensureSpace(totalH);
+    w.y += spaceBefore;
+    // label em negrito
+    doc.setFont('times', 'bold'); doc.setFontSize(10); doc.setTextColor(...PRET);
+    doc.text(labelStr, ML, w.y);
+    // primeira linha — justifica APENAS se preenche >= 75% do espaço disponível E não é única
+    doc.setFont('times', 'normal'); doc.setFontSize(10);
+    const firstAvailW = LW - labelW;
+    const firstTextW = doc.getTextWidth(firstLine);
+    const fws = firstLine.split(' ').filter(ww => ww);
+    if (restLines.length > 0 && fws.length > 1 && firstTextW >= firstAvailW * 0.75) {
+      const gap = (firstAvailW - doc.getTextWidth(fws.join(''))) / (fws.length - 1);
+      let cx = ML + labelW;
+      fws.forEach((ww, j) => { doc.text(ww, cx, w.y); if (j < fws.length - 1) cx += doc.getTextWidth(ww) + gap; });
+    } else {
+      doc.text(firstLine, ML + labelW, w.y);
+    }
+    w.y += lh;
+    // restante — justifica apenas se >= 75% preenchido
+    for (let i = 0; i < restLines.length; i++) {
+      const isLast = i === restLines.length - 1;
+      const rw = restLines[i].split(' ').filter(ww => ww);
+      const textW = doc.getTextWidth(rw.join(' '));
+      if (!isLast && rw.length > 1 && textW >= LW * 0.75) {
+        const gap = (LW - doc.getTextWidth(rw.join(''))) / (rw.length - 1);
+        let cx = ML;
+        rw.forEach((ww, j) => { doc.text(ww, cx, w.y); if (j < rw.length - 1) cx += doc.getTextWidth(ww) + gap; });
+      } else {
+        doc.text(restLines[i], ML, w.y);
+      }
+      w.y += lh;
+    }
+    w.y += spaceAfter;
+  }
+
+  // ── helper: parágrafo normal justificado (sem negrito) ──
+  async function normalPara(texto, opts = {}) {
+    const { spaceBefore = 2, spaceAfter = 2, centered = false } = opts;
+    doc.setFont('times', 'normal'); doc.setFontSize(10); doc.setTextColor(...PRET);
+    const lines = doc.splitTextToSize(texto, LW);
+    await w.ensureSpace(lines.length * lh + spaceBefore + spaceAfter);
+    w.y += spaceBefore;
+    lines.forEach((line, i) => {
+      const isLast = i === lines.length - 1;
+      const words = line.split(' ').filter(ww => ww);
+      const textW = doc.getTextWidth(words.join(' '));
+      if (centered) {
+        doc.text(line, 105, w.y, { align: 'center' });
+      } else if (!isLast && words.length > 1 && textW >= LW * 0.75) {
+        const gap = (LW - doc.getTextWidth(words.join(''))) / (words.length - 1);
+        let cx = ML;
+        words.forEach((ww, j) => { doc.text(ww, cx, w.y); if (j < words.length - 1) cx += doc.getTextWidth(ww) + gap; });
+      } else {
+        doc.text(line, ML, w.y);
+      }
+      w.y += lh;
+    });
+    w.y += spaceAfter;
+  }
+
+  // ── helper: título de seção azul centralizado negrito ──
+  async function secTitle(text) {
+    await w.ensureSpace(lh + 10);
+    w.y += 5;
+    doc.setFont('times', 'bold'); doc.setFontSize(10); doc.setTextColor(...AZUL);
+    doc.text(text, 105, w.y, { align: 'center' });
+    doc.setFontSize(10); // garante reset
+    w.y += lh + 3;
+  }
+
+  // ── helper: linha de tabela ──
+  function drawRow(cols) {
+    let cx = ML;
+    doc.setFontSize(10);
+    doc.setDrawColor(80, 80, 80); doc.setLineWidth(0.25);
+    cols.forEach(cell => {
+      doc.rect(cx, w.y, cell.w, rowH);
+      doc.setFont('times', 'bold'); doc.setTextColor(...PRET);
+      const ls = cell.label + ': ';
+      doc.text(ls, cx + pad, w.y + rowH - 2);
+      doc.setFont('times', 'normal');
+      doc.text(cell.value || '', cx + pad + doc.getTextWidth(ls), w.y + rowH - 2);
+      cx += cell.w;
+    });
+    w.y += rowH;
+  }
+
+  // ════════════════════════════════════════════════════
+  // TÍTULO
+  // ════════════════════════════════════════════════════
+  doc.setFont('times', 'bold'); doc.setFontSize(14); doc.setTextColor(...AZUL);
+  const titulo = 'CONTRATO DE HONORÁRIOS ADVOCATÍCIOS PREVIDENCIÁRIO';
+  doc.text(titulo, 105, w.y, { align: 'center' });
+  const tW = doc.getTextWidth(titulo);
+  doc.setDrawColor(...AZUL); doc.setLineWidth(0.5);
+  doc.line(105 - tW/2, w.y + 1, 105 + tW/2, w.y + 1);
+  w.y += 7;
+
+  // ════════════════════════════════════════════════════
+  // CONTRATANTE
+  // ════════════════════════════════════════════════════
+  doc.setFont('times', 'bold'); doc.setFontSize(10); doc.setTextColor(...AZUL);
+  doc.text('Contratante', ML, w.y);
+  w.y += 4;
+
+  drawRow([{ label: 'Nome',         value: d.nome,         w: LW }]);
+  drawRow([{ label: 'CPF',          value: d.cpf,          w: LW/2 }, { label: 'RG',         value: d.rg,          w: LW/2 }]);
+  drawRow([{ label: 'Estado civil', value: d.estadoCivil,  w: LW/2 }, { label: 'Profissão',  value: d.profissao,   w: LW/2 }]);
+  drawRow([{ label: 'Nacionalidade',value: d.nacionalidade,w: LW/2 }, { label: 'Nascimento', value: d.nascimento,  w: LW/2 }]);
+  drawRow([{ label: 'Endereço',     value: d.endereco,     w: LW }]);
+  w.y += lh;
+
+  // ════════════════════════════════════════════════════
+  // CONTRATADOS / ADVOGADOS — nomes em negrito, resto normal
+  // ════════════════════════════════════════════════════
+  doc.setFont('times', 'bold'); doc.setFontSize(10); doc.setTextColor(...AZUL);
+  doc.text('Contratados / Advogados', ML, w.y);
+  w.y += 4;
+
+  // caixa: "Rafaely Kelly Albuquerque Farias" bold + resto normal | "Murilo..." bold + resto normal
+  const nome1b = 'Rafaely Kelly Albuquerque Farias';
+  const nome1n = ' — OAB/AL 19.712  |  ';
+  const nome2b = 'Murilo Albuquerque Farias Pereira da Silva';
+  const nome2n = ' — OAB/AL 19.325 — Av. Muniz Falcão – Barro Duro, Maceió/AL – CEP 57045-000.';
+  const cadvFull = nome1b + nome1n + nome2b + nome2n;
+  doc.setFontSize(10); doc.setFont('times', 'normal');
+  const cadvLines = doc.splitTextToSize(cadvFull, LW - 5);
+  const cadvH = cadvLines.length * lh + 4;
+  doc.setDrawColor(80, 80, 80); doc.setLineWidth(0.25);
+  doc.rect(ML, w.y, LW, cadvH);
+  // renderiza linha a linha mantendo negrito nos nomes
+  let bx = w.y + lh;
+  doc.setTextColor(...PRET);
+  // Para simplificar, render segmento a segmento na primeira linha
+  const segments = [
+    { text: nome1b, bold: true }, { text: nome1n, bold: false },
+    { text: nome2b, bold: true }, { text: nome2n, bold: false }
+  ];
+  let lineX = ML + 3;
+  const maxBoxW = LW - 5;
+  let currentLineY = bx;
+  for (const seg of segments) {
+    doc.setFont('times', seg.bold ? 'bold' : 'normal');
+    const words = seg.text.split(' ');
+    for (let wi = 0; wi < words.length; wi++) {
+      const word = words[wi];
+      const space = wi < words.length - 1 ? ' ' : '';
+      const ww = word + space;
+      if (lineX + doc.getTextWidth(ww) > ML + 3 + maxBoxW && lineX > ML + 3) {
+        currentLineY += lh;
+        lineX = ML + 3;
+        doc.setFont('times', seg.bold ? 'bold' : 'normal');
+      }
+      doc.text(word, lineX, currentLineY);
+      lineX += doc.getTextWidth(ww);
+    }
+  }
+  w.y += cadvH + lh;
+
+  // ════════════════════════════════════════════════════
+  // CLÁUSULAS
+  // ════════════════════════════════════════════════════
+  await secTitle('OBJETO DO CONTRATO');
+  await clausulaPara('CLÁUSULA PRIMEIRA:', `O presente contrato tem por objeto a prestação de serviços advocatícios, compreendendo todas as medidas administrativas e/ou judiciais necessárias à obtenção do benefício de ${d.beneficio}.`);
+
+  await secTitle('HONORÁRIOS ADVOCATÍCIOS');
+  await clausulaPara('CLÁUSULA SEGUNDA:', `Pelos serviços prestados e descritos na cláusula anterior, a Contratada fará jus ao recebimento de honorários advocatícios correspondentes a ${d.honorPerc}% (${porExtenso(d.honorPerc)} por cento) do proveito econômico obtido, seja na esfera administrativa e/ou judicial.`);
+  await clausulaPara('PARÁGRAFO PRIMEIRO:', `Caso o valor apurado a título de honorários seja inferior a R$ ${d.honorMin}, será devido, a título mínimo, o referido valor.`);
+  await clausulaPara('PARÁGRAFO SEGUNDO:', `Na hipótese de concessão administrativa do benefício, o pagamento dos honorários será realizado mediante dinheiro, depósito ou transferência bancária. Em caso de concessão judicial, o recebimento poderá ocorrer por meio de alvará judicial, RPV ou precatório.`);
+  await clausulaPara('PARÁGRAFO TERCEIRO:', `Considera-se proveito econômico, para fins de incidência dos honorários advocatícios, o valor bruto correspondente à totalidade das parcelas vencidas e vincendas, acrescidas de juros e correção monetária, apuradas até a data do trânsito em julgado, ainda que haja dedução de valores referentes a benefícios previdenciários já percebidos em razão de tutela provisória. O proveito econômico não se confunde com o valor líquido efetivamente recebido por meio de RPV ou precatório.`);
+  await clausulaPara('PARÁGRAFO QUARTO:', `Em remuneração aos serviços prestados pelo Contratado, fica o(a) Contratante obrigado(a), de forma irrevogável, irretratável e irrepetível ao pagamento de honorários advocatícios em favor do Contratado.`);
+  await clausulaPara('PARÁGRAFO QUINTO:', `Caso a Contratada antecipe valores referentes a tratamentos médicos, exames, consultas, pagamento de guias de contribuição previdenciária, ou quaisquer outros procedimentos e despesas necessários à obtenção do benefício, tais valores deverão ser integralmente reembolsados pelo(a) Contratante ao final do processo, não se confundindo, em nenhuma hipótese, com os honorários advocatícios contratados.`);
+
+  await secTitle('DA MULTA PELO ATRASO DO PAGAMENTO');
+  await clausulaPara('CLÁUSULA TERCEIRA:', `O inadimplemento dos honorários nas datas ajustadas acarretará a incidência de multa contratual de ${d.multaPerc}% (${porExtenso(d.multaPerc)} por cento) sobre o valor devido, acrescida de atualização monetária pelo INPC e juros moratórios de 1% (um por cento) ao mês.`);
+
+  await secTitle('DA DESISTÊNCIA');
+  await clausulaPara('CLÁUSULA QUARTA:', `Em caso de desistência imotivada por parte do(a) Contratante, a cláusula de êxito perderá seu caráter suspensivo, consolidando-se o direito da Contratada aos honorários, em razão do impedimento ao cumprimento da condição.`);
+  await clausulaPara('PARÁGRAFO PRIMEIRO:', `Nessa hipótese, o(a) Contratante deverá pagar honorários proporcionais ao trabalho desenvolvido, fixados no valor de R$ ${d.rescisaoMensal} por mês de atuação, contados da data da assinatura do contrato até a efetiva resilição contratual, independentemente do resultado final da demanda.`);
+
+  await secTitle('RESCISÃO CONTRATUAL');
+  await clausulaPara('CLÁUSULA QUINTA:', `A rescisão contratual deverá ser comunicada de forma expressa, mediante aviso prévio mínimo de 15 (quinze) dias. Na hipótese de resilição unilateral por iniciativa do(a) Contratante, serão devidos os honorários advocatícios proporcionais ao trabalho já desenvolvido, os quais deverão ser quitados na data da revogação do substabelecimento, nos termos e valores pactuados na cláusula quarta.`);
+
+  // ── Bloco final: FORO + parágrafos finais + assinaturas — NUNCA separados ──
+  // Calcula altura total do bloco final
+  doc.setFontSize(10);
+  const foroTitleH = lh + 8;
+  doc.setFont('times', 'bold');
+  const clausForo = 'CLÁUSULA SEXTA: ' + `As partes estipulam o foro da comarca da cidade de Maceió/AL, para dirimir litígios decorrentes do presente contrato.`;
+  doc.setFont('times', 'normal');
+  const foroLines = doc.splitTextToSize(clausForo, LW);
+  const para1Lines = doc.splitTextToSize(`E, por estarem assim justas e contratadas, firmam o presente instrumento em duas vias de igual teor e forma, para um só efeito.`, LW);
+  const para2Lines = doc.splitTextToSize(`As partes declaram ciência de que o presente contrato de honorários advocatícios constitui título executivo extrajudicial, nos termos do artigo 24 da Lei nº 8.906/94 (Estatuto da Advocacia), combinado com o artigo 784, inciso XII, do Código de Processo Civil.`, LW);
+  const assinH = 4 + 10 + 12 + 5 + 5 + 10 + 5 + 5; // data + linha + nome + CONTRATANTE + testemunhas
+  const blocoFinalH = foroTitleH + (foroLines.length + para1Lines.length + para2Lines.length) * lh + 4*2 + assinH + 10;
+
+  // Se não couber tudo junto, força nova página
+  if (w.needsNewPage(blocoFinalH)) await w.newPage();
+
+  // FORO
+  w.y += 5;
+  doc.setFont('times', 'bold'); doc.setFontSize(10); doc.setTextColor(...AZUL);
+  doc.text('FORO', 105, w.y, { align: 'center' });
+  w.y += lh + 3;
+
+  // CLÁUSULA SEXTA
+  doc.setFont('times', 'bold'); doc.setFontSize(10); doc.setTextColor(...PRET);
+  const cl6label = 'CLÁUSULA SEXTA: ';
+  const cl6labelW = doc.getTextWidth(cl6label);
+  doc.text(cl6label, ML, w.y);
+  doc.setFont('times', 'normal');
+  const cl6texto = `As partes estipulam o foro da comarca da cidade de Maceió/AL, para dirimir litígios decorrentes do presente contrato.`;
+  const cl6words = cl6texto.split(' ').filter(ww => ww);
+  let cl6first = '', cl6firstW = [];
+  for (const ww of cl6words) {
+    const t = cl6first ? cl6first + ' ' + ww : ww;
+    if (doc.getTextWidth(t) <= LW - cl6labelW) { cl6first = t; cl6firstW.push(ww); } else break;
+  }
+  doc.text(cl6first, ML + cl6labelW, w.y);
+  w.y += lh;
+  const cl6rest = cl6words.slice(cl6firstW.length).join(' ');
+  if (cl6rest) {
+    const cl6restLines = doc.splitTextToSize(cl6rest, LW);
+    cl6restLines.forEach((l, i) => { doc.text(l, ML, w.y); w.y += lh; });
+  }
+  w.y += 2;
+
+  // Parágrafos finais (normal, sem negrito)
+  const drawNormal = (texto) => {
+    doc.setFont('times', 'normal'); doc.setFontSize(10); doc.setTextColor(...PRET);
+    const ls = doc.splitTextToSize(texto, LW);
+    w.y += 2;
+    ls.forEach((line, i) => {
+      const isLast = i === ls.length - 1;
+      const words = line.split(' ').filter(ww => ww);
+      const tw = doc.getTextWidth(words.join(' '));
+      if (!isLast && words.length > 1 && tw >= LW * 0.75) {
+        const gap = (LW - doc.getTextWidth(words.join(''))) / (words.length - 1);
+        let cx = ML;
+        words.forEach((ww, j) => { doc.text(ww, cx, w.y); if (j < words.length - 1) cx += doc.getTextWidth(ww) + gap; });
+      } else { doc.text(line, ML, w.y); }
+      w.y += lh;
+    });
+    w.y += 2;
+  };
+  drawNormal(`E, por estarem assim justas e contratadas, firmam o presente instrumento em duas vias de igual teor e forma, para um só efeito.`);
+  drawNormal(`As partes declaram ciência de que o presente contrato de honorários advocatícios constitui título executivo extrajudicial, nos termos do artigo 24 da Lei nº 8.906/94 (Estatuto da Advocacia), combinado com o artigo 784, inciso XII, do Código de Processo Civil.`);
+
+  // ── ASSINATURAS ──
+  w.y += 4;
+  doc.setFont('times', 'normal'); doc.setFontSize(10); doc.setTextColor(...PRET);
+  doc.text(`Maceió/AL, ${d.data}`, 105, w.y, { align: 'center' });
+  w.y += 10;
+
+  doc.setDrawColor(60, 60, 60); doc.setLineWidth(0.5);
+  doc.line(ML + 20, w.y, MR - 20, w.y);
+  w.y += 4;
+  doc.setFont('times', 'normal'); doc.setFontSize(10); doc.setTextColor(...PRET);
+  doc.text(d.nome, 105, w.y, { align: 'center' });
+  w.y += 4;
+  doc.text('CONTRATANTE', 105, w.y, { align: 'center' });
+  w.y += 8;
+
+  const midX = 105;
+  doc.setLineWidth(0.5);
+  doc.line(ML + 5, w.y, midX - 5, w.y);
+  doc.line(midX + 5, w.y, MR - 5, w.y);
+  w.y += 5;
+  doc.setFont('times', 'normal'); doc.setFontSize(10);
+  doc.text('Testemunha (CPF):', ML + 5 + (midX - ML - 10) / 2, w.y, { align: 'center' });
+  doc.text('Testemunha (CPF):', midX + 5 + (MR - midX - 10) / 2, w.y, { align: 'center' });
+}
+// ─────────────────────────────────────────────────────
+// CONTRATO TRABALHISTA / CÍVEL — fiel ao docx enviado
+// ─────────────────────────────────────────────────────
+async function renderContratoTrabCivel(w, d) {
+  const doc  = w.doc;
+  const AZUL = [47, 84, 150];
+  const PRET = [40, 40, 40];
+  const lh   = 4.5;
+  const rowH = 7.5;  // altura suficiente para fonte 12pt
+  const pad  = 3;    // padding interno da célula
+
+  // ── helper: renderiza runs mistos (bold/normal) em parágrafo justificado ──
+  async function mixPara(runs, opts = {}) {
+    const { spaceBefore = 1.2, spaceAfter = 1.2, indent = 0 } = opts;
+    doc.setFontSize(12);
+    const maxW = LW - indent;
+    const spaceW = (() => { doc.setFont('times','normal'); return doc.getTextWidth(' '); })();
+
+    // Tokeniza: cada run vira palavras individuais com seu estilo
+    // Garante espaço entre runs quando necessário (evita "PALAVRAoutra")
+    const PUNCT_START = /^[,;:.!?)]/; // pontuação que não precisa de espaço antes
+    const words = [];
+    for (let ri = 0; ri < runs.length; ri++) {
+      const run = runs[ri];
+      const text = run.text;
+      // Verifica se precisa inserir espaço entre este run e o anterior
+      if (ri > 0 && words.length > 0) {
+        const prevRun = runs[ri - 1];
+        const prevEndsWithSpace = prevRun.text.endsWith(' ');
+        const thisStartsWithSpace = text.startsWith(' ');
+        const thisStartsWithPunct = PUNCT_START.test(text.trimStart());
+        if (!prevEndsWithSpace && !thisStartsWithSpace && !thisStartsWithPunct) {
+          // Inserir espaço explícito entre runs
+          words.push({ text: ' ', bold: false, isSpace: true });
+        }
+      }
+      const parts = text.split(' ');
+      parts.forEach((p, i) => {
+        if (p !== '') words.push({ text: p, bold: run.bold });
+        if (i < parts.length - 1) words.push({ text: ' ', bold: false, isSpace: true });
+      });
+    }
+
+    // Normaliza: remove espaços de dentro de tokens de pontuação
+    // e garante que tokens de pontuação não fiquem separados da palavra anterior
+    for (let wi = 0; wi < words.length; wi++) {
+      if (!words[wi].isSpace) {
+        // Remove espaço antes de pontuação: se este token é espaço e o próximo é pontuação
+        if (wi + 1 < words.length && !words[wi + 1].isSpace && /^[,;:.!?)]/.test(words[wi + 1].text) && words[wi].isSpace) {
+          words.splice(wi, 1); wi--;
+        }
+      }
+    }
+
+    // Agrupa em linhas
+    const lines = [];
+    let curLine = [], curW = 0;
+    for (const tok of words) {
+      if (tok.isSpace) {
+        if (curLine.length > 0) { curLine.push(tok); curW += spaceW; }
+        continue;
+      }
+      doc.setFont('times', tok.bold ? 'bold' : 'normal');
+      const tw = doc.getTextWidth(tok.text);
+      // Verifica se cabe (ignorando espaço trailing)
+      const lineTextW = curLine.filter(t => !t.isSpace).reduce((a, t) => {
+        doc.setFont('times', t.bold ? 'bold' : 'normal');
+        return a + doc.getTextWidth(t.text);
+      }, 0);
+      const lineSpaces = curLine.filter(t => t.isSpace).length;
+      const approxW = lineTextW + lineSpaces * spaceW;
+      if (approxW + tw > maxW && curLine.some(t => !t.isSpace)) {
+        // Remove espaços finais e fecha linha
+        while (curLine.length && curLine[curLine.length-1].isSpace) curLine.pop();
+        lines.push([...curLine]);
+        curLine = [tok]; curW = tw;
+      } else {
+        curLine.push(tok); curW += tw;
+      }
+    }
+    if (curLine.some(t => !t.isSpace)) {
+      while (curLine.length && curLine[curLine.length-1].isSpace) curLine.pop();
+      lines.push([...curLine]);
+    }
+
+    await w.ensureSpace(lines.length * lh + spaceBefore + spaceAfter);
+    w.y += spaceBefore;
+
+    for (let li = 0; li < lines.length; li++) {
+      const line = lines[li];
+      const isLast = li === lines.length - 1;
+      const wordToks = line.filter(t => !t.isSpace);
+      // Calcula largura total das palavras
+      const totalWordW = wordToks.reduce((a, t) => {
+        doc.setFont('times', t.bold ? 'bold' : 'normal');
+        return a + doc.getTextWidth(t.text);
+      }, 0);
+      const nSpaces = line.filter(t => t.isSpace).length;
+      const lineW = totalWordW + nSpaces * spaceW;
+      const shouldJustify = !isLast && wordToks.length > 1 && lineW >= maxW * 0.75;
+      const justGap = shouldJustify ? (maxW - totalWordW) / (wordToks.length - 1) : spaceW;
+
+      let cx = ML + indent;
+      let wordCount = 0;
+      for (const tok of line) {
+        if (tok.isSpace) {
+          cx += shouldJustify ? 0 : spaceW; // espaço controlado pelo gap entre palavras
+          continue;
+        }
+        doc.setFont('times', tok.bold ? 'bold' : 'normal');
+        doc.setFontSize(12); doc.setTextColor(...PRET);
+        doc.text(tok.text, cx, w.y);
+        cx += doc.getTextWidth(tok.text);
+        wordCount++;
+        // Adiciona gap após palavra (exceto última da linha)
+        if (wordCount < wordToks.length) cx += justGap;
+      }
+      w.y += lh;
+    }
+    w.y += spaceAfter;
+  }
+
+  // ── helper: parágrafo normal puro justificado ──
+  async function normPara(texto, opts = {}) {
+    const { spaceBefore = 1.2, spaceAfter = 1.2, indent = 0 } = opts;
+    doc.setFont('times', 'normal'); doc.setFontSize(12); doc.setTextColor(...PRET);
+    const maxW = LW - indent;
+    const lines = doc.splitTextToSize(texto, maxW);
+    await w.ensureSpace(lines.length * lh + spaceBefore + spaceAfter);
+    w.y += spaceBefore;
+    lines.forEach((line, i) => {
+      const isLast = i === lines.length - 1;
+      const words = line.split(' ').filter(ww => ww);
+      const tw = doc.getTextWidth(words.join(' '));
+      if (!isLast && words.length > 1 && tw >= maxW * 0.75) {
+        const gap = (maxW - doc.getTextWidth(words.join(''))) / (words.length - 1);
+        let cx = ML + indent;
+        words.forEach((ww, j) => { doc.text(ww, cx, w.y); if (j < words.length-1) cx += doc.getTextWidth(ww) + gap; });
+      } else { doc.text(line, ML + indent, w.y); }
+      w.y += lh;
+    });
+    w.y += spaceAfter;
+  }
+
+  // ── helper: título de seção azul centralizado ──
+  async function secTit(text) {
+    await w.ensureSpace(lh + 8);
+    w.y += 3;
+    doc.setFont('times', 'bold'); doc.setFontSize(12); doc.setTextColor(...AZUL);
+    doc.text(text, 105, w.y, { align: 'center' });
+    doc.setFontSize(12);
+    w.y += lh + 2;
+  }
+
+  // ── helper: linha da tabela ──
+  function drawRow(cols) {
+    let cx = ML;
+    doc.setFontSize(12);
+    doc.setDrawColor(80, 80, 80); doc.setLineWidth(0.25);
+    cols.forEach(cell => {
+      doc.rect(cx, w.y, cell.w, rowH);
+      // Label em negrito — setFont e setFontSize ANTES de getTextWidth
+      doc.setFont('times', 'bold'); doc.setFontSize(12); doc.setTextColor(...PRET);
+      const ls = cell.label + ': ';
+      doc.text(ls, cx + pad, w.y + rowH - 2);
+      // Valor em normal
+      doc.setFont('times', 'normal'); doc.setFontSize(12);
+      const labelW = doc.getTextWidth(ls);
+      doc.text(cell.value || '', cx + pad + labelW, w.y + rowH - 2);
+      cx += cell.w;
+    });
+    w.y += rowH;
+  }
+
+  // ════ TÍTULO ════
+  doc.setFont('times', 'bold'); doc.setFontSize(13); doc.setTextColor(...AZUL);
+  doc.text('CONTRATO DE HONORÁRIOS ADVOCATÍCIOS', 105, w.y, { align: 'center' });
+  w.y += 8;
+
+  // ════ CONTRATANTE ════
+  doc.setFont('times', 'bold'); doc.setFontSize(12); doc.setTextColor(...AZUL);
+  doc.text('Contratante', ML, w.y);
+  w.y += 4;
+  drawRow([{ label:'Nome',         value: d.nome,         w: LW }]);
+  drawRow([{ label:'CPF',          value: d.cpf,          w: LW/2 }, { label:'RG',         value: d.rg,         w: LW/2 }]);
+  drawRow([{ label:'Estado civil', value: d.estadoCivil,  w: LW/2 }, { label:'Profissão',  value: d.profissao,  w: LW/2 }]);
+  drawRow([{ label:'Nacionalidade',value: d.nacionalidade,w: LW/2 }, { label:'Nascimento', value: d.nascimento, w: LW/2 }]);
+  drawRow([{ label:'Endereço',     value: d.endereco,     w: LW }]);
+  w.y += lh;
+
+  // ════ CONTRATADOS / ADVOGADOS ════
+  doc.setFont('times', 'bold'); doc.setFontSize(12); doc.setTextColor(...AZUL);
+  doc.text('Contratados / Advogados', ML, w.y);
+  w.y += 4;
+
+  const adv1b = 'Rafaely Kelly Albuquerque Farias';
+  const adv1n = ' \u2014 OAB/AL 19.712  |  ';
+  const adv2b = 'Murilo Albuquerque Farias Pereira da Silva';
+  const adv2n = ' \u2014 OAB/AL 19.325 \u2014 Av. Muniz Falcão \u2013 Barro Duro, Maceió/AL \u2013 CEP 57045-000.';
+  doc.setFontSize(12);
+  const cadvSegs = [{text:adv1b,bold:true},{text:adv1n,bold:false},{text:adv2b,bold:true},{text:adv2n,bold:false}];
+  const cadvFull = adv1b + adv1n + adv2b + adv2n;
+  const cadvLines = doc.splitTextToSize(cadvFull, LW - 5);
+  const cadvH = cadvLines.length * lh + 4;
+  doc.setDrawColor(80,80,80); doc.setLineWidth(0.25);
+  doc.rect(ML, w.y, LW, cadvH);
+  let bx = ML+3, by = w.y + lh;
+  for (const seg of cadvSegs) {
+    doc.setFont('times', seg.bold ? 'bold' : 'normal');
+    const ws = seg.text.split(' ');
+    for (let wi = 0; wi < ws.length; wi++) {
+      const word = ws[wi];
+      const space = wi < ws.length-1 ? ' ' : '';
+      const ww = word + space;
+      if (bx + doc.getTextWidth(ww) > ML+3+LW-5 && bx > ML+3) { by += lh; bx = ML+3; doc.setFont('times', seg.bold ? 'bold' : 'normal'); }
+      doc.setTextColor(...PRET);
+      doc.text(word, bx, by); bx += doc.getTextWidth(ww);
+    }
+  }
+  w.y += cadvH + lh;
+
+  // ════ CLÁUSULAS ════
+  await secTit('OBJETO DO CONTRATO');
+  await mixPara([
+    {text:'CLÁUSULA PRIMEIRA: ', bold:true},
+    {text:'O presente contrato tem por objeto a prestação de serviços advocatícios, consistentes na representação do(a) ', bold:false},
+    {text:'CONTRATANTE', bold:true},
+    {text:` na propositura de Ação de ${d.assunto || '[ASSUNTO DA AÇÃO]'}, perante o Foro da Comarca de ${d.foro || '[FORO]'}.`, bold:false},
+  ]);
+
+  await secTit('RESPONSABILIDADE DO ADVOGADO');
+  await mixPara([
+    {text:'CLÁUSULA SEGUNDA: ', bold:true},
+    {text:'O(a) ', bold:false},{text:'CONTRATADO(A)', bold:true},{text:' compromete-se a:', bold:false},
+  ]);
+  await mixPara([
+    {text:'I – Defender os interesses do(a) ', bold:false},{text:'CONTRATANTE', bold:true},
+    {text:' na ação mencionada, até a Segunda Instância, com diligência, responsabilidade, ética e dedicação;', bold:false},
+  ], { indent: 8 });
+  await mixPara([
+    {text:'II – Manter o(a) ', bold:false},{text:'CONTRATANTE', bold:true},
+    {text:' informado(a) acerca de todas as atividades processuais inerentes ao caso e relacionadas ao exercício da advocacia.', bold:false},
+  ], { indent: 8 });
+
+  await secTit('HONORÁRIOS ADVOCATÍCIOS');
+  await mixPara([
+    {text:'CLÁUSULA TERCEIRA: ', bold:true},
+    {text:`Pelos serviços prestados, o(a) `, bold:false},
+    {text:'CONTRATADO(A)', bold:true},
+    {text:` fará jus ao recebimento de honorários advocatícios correspondentes a ${d.honorTrabPerc}% (${porExtenso(d.honorTrabPerc)} por cento) do proveito econômico obtido na demanda.`, bold:false},
+  ]);
+  await mixPara([
+    {text:'PARÁGRAFO ÚNICO: ', bold:true},
+    {text:`Caso o valor apurado a título de honorários seja inferior a R$ ${d.honorTrabMin}, será devido, a título mínimo, o referido valor.`, bold:false},
+  ]);
+  await normPara('Fica estabelecido que o atraso no pagamento por período superior a 30 (trinta) dias de qualquer parcela implicará o vencimento antecipado das demais parcelas vincendas.');
+  await mixPara([
+    {text:'CLÁUSULA QUARTA: ', bold:true},
+    {text:'Os ', bold:false},{text:'CONTRATANTES', bold:true},
+    {text:' declaram aceitar as condições estabelecidas no presente contrato, reconhecendo que a prestação dos serviços independe do êxito da causa, ressalvada a responsabilidade do advogado por eventuais perdas e danos decorrentes de falta de diligência na condução do processo.', bold:false},
+  ]);
+  await mixPara([
+    {text:'CLÁUSULA QUINTA: ', bold:true},
+    {text:'A verba honorária decorrente do princípio da sucumbência, eventualmente fixada pelo juiz e paga pela parte adversa, reverterá integralmente em favor do(a) ', bold:false},
+    {text:'CONTRATADO(A)', bold:true},
+    {text:', sendo independente e desvinculada dos honorários previstos neste contrato.', bold:false},
+  ]);
+  await mixPara([
+    {text:'CLÁUSULA SEXTA: ', bold:true},
+    {text:'O presente contrato abrange exclusivamente os serviços descritos na Cláusula Primeira, sendo que quaisquer outras ações, ainda que correlatas, serão objeto de novo contrato.', bold:false},
+  ]);
+  await mixPara([
+    {text:'CLÁUSULA SÉTIMA: ', bold:true},
+    {text:'As custas judiciais, taxas, despesas processuais e extrajudiciais relacionadas ao processo correrão exclusivamente por conta do(a) ', bold:false},
+    {text:'CONTRATANTE', bold:true},{text:'.', bold:false},
+  ]);
+  await mixPara([
+    {text:'CLÁUSULA OITAVA: ', bold:true},
+    {text:'A totalidade dos honorários poderá ser exigida imediatamente, caso haja composição amigável entre as partes, desistência da ação ou qualquer circunstância que impeça o prosseguimento do processo sem culpa do advogado, bem como na hipótese de revogação do mandato pelo ', bold:false},
+    {text:'CONTRATANTE', bold:true},{text:'.', bold:false},
+  ]);
+
+  await secTit('DESISTÊNCIA DA AÇÃO');
+  await mixPara([{text:'CLÁUSULA NONA:', bold:true}]);
+  await normPara('I – Havendo desistência da ação após o ajuizamento, será devido o montante correspondente a 10% (dez por cento) sobre o valor da causa.', { indent: 8 });
+  await normPara('II – Caso a desistência ocorra antes do ingresso da ação judicial, será devido o valor mínimo dos honorários, conforme estipulado anteriormente.', { indent: 8 });
+  await normPara('O presente contrato poderá ser rescindido por qualquer das partes sem aplicação de multa, observadas as seguintes condições:');
+  await mixPara([
+    {text:'a) Se a rescisão partir do ', bold:false},{text:'CONTRATADO', bold:true},
+    {text:', este deverá notificar formalmente sua renúncia e aguardar o prazo legal de 10 (dez) dias para que o ', bold:false},
+    {text:'CONTRATANTE', bold:true},
+    {text:' constitua novo advogado, sem necessidade de devolução dos honorários já recebidos, renunciando, entretanto, às parcelas futuras;', bold:false},
+  ], { indent: 8 });
+  await mixPara([
+    {text:'b) Se a rescisão partir do ', bold:false},{text:'CONTRATANTE', bold:true},
+    {text:', este deverá quitar integralmente os honorários devidos até a data da rescisão.', bold:false},
+  ], { indent: 8 });
+
+  await secTit('VIGÊNCIA');
+  await normPara('O presente contrato terá vigência até o adimplemento das obrigações aqui pactuadas.');
+
+  await secTit('FORO');
+  await normPara(`Fica eleito o Foro da Cidade de ${d.foro || '[FORO]'} para dirimir as controvérsias resultantes deste contrato.`);
+
+  // ════ BLOCO FINAL — nunca separado ════
+  doc.setFontSize(12);
+  const assinFinalH = 65;
+  if (w.needsNewPage(assinFinalH)) await w.newPage();
+
+  w.y += 4;
+  doc.setFont('times', 'normal'); doc.setFontSize(12); doc.setTextColor(...PRET);
+  doc.text(`Maceió/AL, ${d.data}`, 105, w.y, { align: 'center' });
+  w.y += 10;
+
+  doc.setDrawColor(60,60,60); doc.setLineWidth(0.5);
+  doc.line(ML+20, w.y, MR-20, w.y);
+  w.y += 4;
+  doc.setFont('times','normal'); doc.setFontSize(12);
+  doc.text(d.nome, 105, w.y, { align:'center' });
+  w.y += 4;
+  doc.text('CONTRATANTE', 105, w.y, { align:'center' });
+  w.y += 10;
+
+  const midX = 105;
+  doc.setLineWidth(0.5);
+  doc.line(ML+5, w.y, midX-5, w.y);
+  doc.line(midX+5, w.y, MR-5, w.y);
+  w.y += 5;
+  doc.setFont('times','normal'); doc.setFontSize(12);
+  doc.text('Testemunha (CPF):', ML+5+(midX-ML-10)/2, w.y, {align:'center'});
+  doc.text('Testemunha (CPF):', midX+5+(MR-midX-10)/2, w.y, {align:'center'});
+}
+
+// ─────────────────────────────────────────────────────
+// HELPER — tabela de dados do outorgante (bordas reais)
+// ─────────────────────────────────────────────────────
+function drawProcTable(doc, startY, rows) {
+  const x0 = ML;
+  const cellPad = 2.5;
+  const lineH  = 8;
+  const bdr = { r:80, g:80, b:80 };
+
+  doc.setDrawColor(bdr.r, bdr.g, bdr.b);
+  doc.setLineWidth(0.25);
+
+  let cy = startY;
+  rows.forEach((row, ri) => {
+    let cx = x0;
+    const rowH = lineH;
+    row.forEach((cell, ci) => {
+      doc.rect(cx, cy, cell.w, rowH);
+      doc.setFont('times', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(40,40,40);
+      const lStr = cell.label + ': ';
+      doc.text(lStr, cx + cellPad, cy + rowH - 2);
+      doc.setFont('times', 'normal');
+      doc.text(cell.value || '', cx + cellPad + doc.getTextWidth(lStr), cy + rowH - 2);
+      cx += cell.w;
+    });
+    cy += rowH;
+  });
+  return cy;
+}
+
+// ─────────────────────────────────────────────────────
+// HELPER — parágrafo com label em negrito + texto justificado
+// ─────────────────────────────────────────────────────
+function drawBoldLabelPara(doc, label, text, x, y, maxW, lineH) {
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(40,40,40);
+  const labelW = doc.getTextWidth(label + ' ');
+  doc.text(label, x, y);
+
+  doc.setFont('times', 'normal');
+  // primeira linha: começa após o label
+  const firstLineMaxW = maxW - labelW;
+  const allWords = text.split(' ').filter(w => w);
+  let line = '';
+  let firstLine = true;
+  let lines = [];
+  let tempLine = '';
+
+  // quebra em linhas manualmente
+  const fullText = text;
+  const allLines = doc.splitTextToSize(fullText, maxW);
+  // primeira linha especial: começa após label
+  const firstLineWords = [];
+  let firstLineText = '';
+  for (const w of allWords) {
+    const test = firstLineText ? firstLineText + ' ' + w : w;
+    if (doc.getTextWidth(test) <= firstLineMaxW) {
+      firstLineText = test;
+    } else {
+      break;
+    }
+    firstLineWords.push(w);
+  }
+  const restText = allWords.slice(firstLineWords.length).join(' ');
+  const restLines = restText ? doc.splitTextToSize(restText, maxW) : [];
+
+  // desenha primeira linha
+  doc.text(firstLineText, x + labelW, y);
+  y += lineH;
+
+  // restante justificado
+  for (let i = 0; i < restLines.length; i++) {
+    const isLast = i === restLines.length - 1;
+    if (isLast) {
+      doc.text(restLines[i], x, y);
+    } else {
+      const words = restLines[i].split(' ').filter(w=>w);
+      if (words.length <= 1) { doc.text(restLines[i], x, y); }
+      else {
+        const gap = (maxW - doc.getTextWidth(words.join(''))) / (words.length-1);
+        let cx = x;
+        words.forEach((w,j) => { doc.text(w, cx, y); if(j<words.length-1) cx += doc.getTextWidth(w)+gap; });
+      }
+    }
+    y += lineH;
+  }
+  return y;
+}
+
+// ─────────────────────────────────────────────────────
+// HELPER — label colorido + texto preto justificado
+// ─────────────────────────────────────────────────────
+function drawBoldLabelParaAzul(doc, label, text, x, y, maxW, lineH, labelColor) {
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...labelColor);
+  const labelW = doc.getTextWidth(label + ' ');
+  doc.text(label, x, y);
+
+  doc.setFont('times', 'normal');
+  doc.setTextColor(40,40,40);
+
+  const allWords = text.split(' ').filter(ww => ww);
+  let firstLineText = '';
+  const firstLineWords = [];
+  for (const ww of allWords) {
+    const test = firstLineText ? firstLineText + ' ' + ww : ww;
+    if (doc.getTextWidth(test) <= maxW - labelW) { firstLineText = test; firstLineWords.push(ww); }
+    else break;
+  }
+  const restText = allWords.slice(firstLineWords.length).join(' ');
+  const restLines = restText ? doc.splitTextToSize(restText, maxW) : [];
+
+  doc.text(firstLineText, x + labelW, y);
+  y += lineH;
+
+  for (let i = 0; i < restLines.length; i++) {
+    const isLast = i === restLines.length - 1;
+    const words = restLines[i].split(' ').filter(ww=>ww);
+    const wTxt = doc.getTextWidth(words.join(' '));
+    if (isLast || words.length <= 1 || wTxt < maxW * 0.75) {
+      doc.text(restLines[i], x, y);
+    } else {
+      const gap = (maxW - doc.getTextWidth(words.join(''))) / (words.length - 1);
+      let cx = x;
+      words.forEach((ww, j) => { doc.text(ww, cx, y); if (j < words.length - 1) cx += doc.getTextWidth(ww) + gap; });
+    }
+    y += lineH;
+  }
+  return y;
+}
+
+// ─────────────────────────────────────────────────────
+// PROCURAÇÃO PREVIDENCIÁRIA — fiel ao docx enviado
+// ─────────────────────────────────────────────────────
+async function renderProcuracaoPrevidenciaria(w, d) {
+  const doc = w.doc;
+  const lh   = 5.5;  // espaçamento menor para caber em 1 página
+  const FS   = 11;   // 11pt para caber tudo em 1 página
+  const AZUL = [47, 84, 150];
+
+  // função interna: justifica um bloco de linhas — TODAS as linhas, exceto a última
+  function justifyLines(lines, x, startY, maxW, isFirstOffset) {
+    let cy = startY;
+    for (let i = 0; i < lines.length; i++) {
+      const isLast = i === lines.length - 1;
+      const lineX  = (i === 0 && isFirstOffset) ? isFirstOffset : x;
+      const lineW  = (i === 0 && isFirstOffset) ? maxW - (isFirstOffset - x) : maxW;
+      if (isLast) {
+        doc.text(lines[i], lineX, cy);
+      } else {
+        const words = lines[i].split(' ').filter(ww => ww);
+        if (words.length <= 1) {
+          doc.text(lines[i], lineX, cy);
+        } else {
+          const gap = (lineW - doc.getTextWidth(words.join(''))) / (words.length - 1);
+          let cx = lineX;
+          words.forEach((ww, j) => {
+            doc.text(ww, cx, cy);
+            if (j < words.length - 1) cx += doc.getTextWidth(ww) + gap;
+          });
+        }
+      }
+      cy += lh;
+    }
+    return cy;
+  }
+
+  // função interna: parágrafo com label colorido + texto justificado
+  function labelPara(label, text, labelColor) {
+    doc.setFont('times', 'bold');
+    doc.setFontSize(FS);
+    doc.setTextColor(...labelColor);
+    const labelW = doc.getTextWidth(label + ' ');
+    doc.text(label, ML, w.y);
+
+    doc.setFont('times', 'normal');
+    doc.setTextColor(40, 40, 40);
+
+    // primeira linha: cabe após o label
+    const words = text.split(' ').filter(ww => ww);
+    let firstLine = '', firstWords = [];
+    for (const ww of words) {
+      const test = firstLine ? firstLine + ' ' + ww : ww;
+      if (doc.getTextWidth(test) <= LW - labelW) { firstLine = test; firstWords.push(ww); }
+      else break;
+    }
+    const rest = words.slice(firstWords.length).join(' ');
+    const restLines = rest ? doc.splitTextToSize(rest, LW) : [];
+
+    // justifica a primeira linha apenas se preenche >= 75% do espaço disponível
+    const firstLineW = doc.getTextWidth(firstLine);
+    const firstLineSpace = LW - labelW;
+    if (restLines.length > 0 && firstLineW >= firstLineSpace * 0.75) {
+      const fWords = firstLine.split(' ').filter(ww => ww);
+      if (fWords.length > 1) {
+        const gap = (firstLineSpace - doc.getTextWidth(fWords.join(''))) / (fWords.length - 1);
+        let cx = ML + labelW;
+        fWords.forEach((ww, j) => { doc.text(ww, cx, w.y); if (j < fWords.length - 1) cx += doc.getTextWidth(ww) + gap; });
+      } else {
+        doc.text(firstLine, ML + labelW, w.y);
+      }
+    } else {
+      doc.text(firstLine, ML + labelW, w.y);
+    }
+    w.y += lh;
+
+    // restante justificado (só se >= 75% da largura)
+    for (let i = 0; i < restLines.length; i++) {
+      const isLast = i === restLines.length - 1;
+      const rw = restLines[i].split(' ').filter(ww => ww);
+      const rwW = doc.getTextWidth(rw.join(' '));
+      if (isLast || rw.length <= 1 || rwW < LW * 0.75) {
+        doc.text(restLines[i], ML, w.y);
+      } else {
+        const gap = (LW - doc.getTextWidth(rw.join(''))) / (rw.length - 1);
+        let cx = ML;
+        rw.forEach((ww, j) => { doc.text(ww, cx, w.y); if (j < rw.length - 1) cx += doc.getTextWidth(ww) + gap; });
+      }
+      w.y += lh;
+    }
+    w.y += lh * 1.5; // espaço 1,5 entre parágrafos
+  }
+
+  // ── Título ──
+  doc.setFont('times', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(...AZUL);
+  doc.text('PROCURAÇÃO', 105, w.y, { align: 'center' });
+  const tW = doc.getTextWidth('PROCURAÇÃO');
+  doc.setDrawColor(...AZUL); doc.setLineWidth(0.5);
+  // sem sublinhado
+  w.y += 7;
+
+  // ── Outorgante: ──
+  doc.setFont('times', 'bold'); doc.setFontSize(12); doc.setTextColor(...AZUL);
+  doc.text('Outorgante:', ML, w.y);
+  w.y += 4;
+
+  // ── Tabela de dados — célula altura 7mm, fonte 11pt, espaço após ":" ──
+  const tblFS = 11;
+  const rowH  = 7;
+  const pad   = 2.5;
+  doc.setFontSize(tblFS);
+  doc.setDrawColor(80,80,80); doc.setLineWidth(0.25);
+
+  const drawRow = (cols) => {
+    let cx = ML;
+    cols.forEach(cell => {
+      doc.rect(cx, w.y, cell.w, rowH);
+      // escreve label + ": " (com espaço) em negrito
+      doc.setFont('times', 'bold'); doc.setTextColor(40,40,40);
+      const labelComEspaco = cell.label + ': ';
+      doc.text(labelComEspaco, cx + pad, w.y + rowH - 2);
+      // valor em normal, posicionado após o label completo
+      doc.setFont('times', 'normal');
+      const lw = doc.getTextWidth(labelComEspaco);
+      doc.text(cell.value || '', cx + pad + lw, w.y + rowH - 2);
+      cx += cell.w;
+    });
+    w.y += rowH;
+  };
+
+  drawRow([{ label:'Nome',         value: d.nome,         w: LW }]);
+  drawRow([{ label:'CPF',          value: d.cpf,          w: LW/2 }, { label:'RG',         value: d.rg,          w: LW/2 }]);
+  drawRow([{ label:'Estado civil', value: d.estadoCivil,  w: LW/2 }, { label:'Profissão',  value: d.profissao,   w: LW/2 }]);
+  drawRow([{ label:'Nacionalidade',value: d.nacionalidade,w: LW/2 }, { label:'Nascimento', value: d.nascimento,  w: LW/2 }]);
+  drawRow([{ label:'Endereço',     value: d.endereco,     w: LW }]);
+  w.y += lh * 1.5; // parágrafo antes de Outorgados
+
+  // ── Outorgados / Advogados: ──
+  doc.setFont('times', 'bold'); doc.setFontSize(12); doc.setTextColor(...AZUL);
+  doc.text('Outorgados / Advogados:', ML, w.y);
+  w.y += 4;
+
+  // caixa com cada advogado em negrito, endereço em normal
+  const adv1 = 'Rafaely Kelly Albuquerque Farias, brasileira, casada, OAB/AL: 19.712;';
+  const adv2 = 'Murilo Albuquerque Farias Pereira da Silva, brasileiro, casado, OAB/AL: 19.325;';
+  const adv3 = 'Todos com endereço profissional sito à Av. Muniz Falcão \u2013 Barro Duro, Maceió \u2013 AL \u2013 CEP 57045-000.';
+
+  doc.setFontSize(tblFS);
+  doc.setFont('times', 'bold');
+  const a1 = doc.splitTextToSize(adv1, LW - 5);
+  const a2 = doc.splitTextToSize(adv2, LW - 5);
+  doc.setFont('times', 'normal');
+  const a3 = doc.splitTextToSize(adv3, LW - 5);
+  const bxH = (a1.length + a2.length + a3.length) * lh + 4;
+
+  doc.setDrawColor(80,80,80); doc.setLineWidth(0.25);
+  doc.rect(ML, w.y, LW, bxH);
+  let by = w.y + lh;
+  doc.setFont('times', 'bold'); doc.setTextColor(40,40,40);
+  a1.forEach(l => { doc.text(l, ML + 3, by); by += lh; });
+  a2.forEach(l => { doc.text(l, ML + 3, by); by += lh; });
+  doc.setFont('times', 'normal');
+  a3.forEach(l => { doc.text(l, ML + 3, by); by += lh; });
+  w.y += bxH + lh * 1.5; // parágrafo antes de OBJETO
+
+  // ── Parágrafos justificados ──
+  doc.setFontSize(tblFS);
+  labelPara('OBJETO:', 'Representar a parte OUTORGANTE, promovendo a defesa dos seus direitos e interesses, podendo, para tanto, propor quaisquer ações Administrativas ou Judiciais, medidas incidentais, acompanhar processos em qualquer Juízo, Instância e Tribunal.', AZUL);
+
+  labelPara('PODERES GERAIS:', 'Por este instrumento particular de procuração, constituo meu(s) bastante(s) procurador(es) a parte OUTORGADA, concedendo-lhes os poderes inerentes da cláusula ad judicia et extra, para o foro em geral, podendo, portanto, promover quaisquer medidas judiciais ou administrativas, assinar termo, oferecer defesa, direta ou indireta, interpor recursos, ajuizar ações e conduzir os respectivos processos, solicitar, providenciar e ter acesso a documentos de qualquer natureza, sendo o presente instrumento de mandato oneroso e contratual podendo substabelecer este a outrem, com ou sem reserva de poderes, dando tudo por bom e valioso, a fim de praticar todos os demais atos necessários ao fiel desempenho deste mandato.', AZUL);
+
+  labelPara('PODERES ESPECÍFICOS:', 'A presente procuração outorga ao(s) advogado(s) acima descrito(s), os poderes especiais para atuar perante o Instituto Nacional do Seguro Social bem como em todas as sessões e subseções da Justiça Federal em território nacional, receber citação, confessar, reconhecer a procedência do pedido, negociar, transigir, desistir, renunciar ao direito sobre que se funda a ação, firmar compromissos ou acordos, receber valores, receber e dar quitação, levantar ou receber RPV (Requisição de Pequeno Valor), alvarás, precatórios, pedir justiça gratuita, solicitar senha de acesso do sistema Gov.br/MEU INSS, assinar declaração de hipossuficiência econômica, em conformidade com a norma do art. 105 da Lei 13.105/2015, bem como prestar declaração de isenção ou assinar declaração de isenção, nos termos do art. 661, §1º, do Código Civil.', AZUL);
+
+  // ── Data ──
+  w.y += 3;
+  doc.setFont('times', 'normal'); doc.setFontSize(12); doc.setTextColor(40,40,40);
+  doc.text(`Maceió/AL, ${d.data}`, 105, w.y, { align: 'center' });
+  w.y += 8;
+
+  // ── Assinatura ──
+  doc.setDrawColor(60,60,60); doc.setLineWidth(0.5);
+  doc.line(ML + 30, w.y, MR - 30, w.y);
+  w.y += 5;
+  doc.setFont('times', 'normal'); doc.setFontSize(11);
+  doc.text(d.nome, 105, w.y, { align: 'center' });
+  w.y += 5;
+  doc.text(d.cpf, 105, w.y, { align: 'center' });
+}
+
+// ─────────────────────────────────────────────────────
+// PROCURAÇÃO TRABALHISTA / CÍVEL — fiel ao docx enviado
+// ─────────────────────────────────────────────────────
+async function renderProcuracaoTrabCivel(w, d) {
+  const doc = w.doc;
+  const lh  = 4.4;
+  const AZUL = [47, 84, 150];
+  const PRET = [40, 40, 40];
+
+  async function labelPara(label, texto) {
+    doc.setFont('times', 'bold'); doc.setFontSize(11); doc.setTextColor(...AZUL);
+    const labelW = doc.getTextWidth(label + ' ');
+    doc.setFont('times', 'normal'); doc.setFontSize(11);
+    const allWords = texto.split(' ').filter(ww => ww);
+    let firstLine = '', firstWords = [];
+    for (const ww of allWords) {
+      const t = firstLine ? firstLine+' '+ww : ww;
+      if (doc.getTextWidth(t) <= LW - labelW) { firstLine = t; firstWords.push(ww); } else break;
+    }
+    const rest = allWords.slice(firstWords.length).join(' ');
+    const restLines = rest ? doc.splitTextToSize(rest, LW) : [];
+    await w.ensureSpace((1 + restLines.length) * lh + 3);
+    doc.setFont('times', 'bold'); doc.setFontSize(11); doc.setTextColor(...AZUL);
+    doc.text(label, ML, w.y);
+    doc.setFont('times', 'normal'); doc.setFontSize(11); doc.setTextColor(...PRET);
+    const fws = firstLine.split(' ').filter(ww=>ww);
+    const ftw = doc.getTextWidth(firstLine);
+    if (restLines.length > 0 && fws.length > 1 && ftw >= (LW-labelW)*0.75) {
+      const gap = ((LW-labelW)-doc.getTextWidth(fws.join('')))/(fws.length-1);
+      let cx = ML+labelW;
+      fws.forEach((ww,j) => { doc.text(ww,cx,w.y); if(j<fws.length-1) cx+=doc.getTextWidth(ww)+gap; });
+    } else { doc.text(firstLine, ML+labelW, w.y); }
+    w.y += lh;
+    for (let i = 0; i < restLines.length; i++) {
+      const isLast = i === restLines.length-1;
+      const rw = restLines[i].split(' ').filter(ww=>ww);
+      const tw = doc.getTextWidth(rw.join(' '));
+      if (!isLast && rw.length > 1 && tw >= LW*0.75) {
+        const gap = (LW-doc.getTextWidth(rw.join('')))/(rw.length-1);
+        let cx = ML;
+        rw.forEach((ww,j) => { doc.text(ww,cx,w.y); if(j<rw.length-1) cx+=doc.getTextWidth(ww)+gap; });
+      } else { doc.text(restLines[i], ML, w.y); }
+      w.y += lh;
+    }
+    w.y += lh; // espaço entre parágrafos
+  }
+
+  function drawRow(cols) {
+    const rowH = 6.5, pad = 2.5;
+    let cx = ML;
+    doc.setFontSize(11); doc.setDrawColor(80,80,80); doc.setLineWidth(0.25);
+    cols.forEach(cell => {
+      doc.rect(cx, w.y, cell.w, rowH);
+      doc.setFont('times','bold'); doc.setFontSize(11); doc.setTextColor(...PRET);
+      const ls = cell.label+': ';
+      doc.text(ls, cx+pad, w.y+rowH-2);
+      doc.setFont('times','normal'); doc.setFontSize(11);
+      doc.text(cell.value||'', cx+pad+doc.getTextWidth(ls), w.y+rowH-2);
+      cx += cell.w;
+    });
+    w.y += rowH;
+  }
+
+  // TÍTULO
+  doc.setFont('times','bold'); doc.setFontSize(13); doc.setTextColor(...AZUL);
+  doc.text('PROCURAÇÃO', 105, w.y, { align:'center' });
+  w.y += 7;
+
+  // OUTORGANTE
+  doc.setFont('times','bold'); doc.setFontSize(12); doc.setTextColor(...AZUL);
+  doc.text('Outorgante:', ML, w.y);
+  w.y += 3;
+  drawRow([{label:'Nome',         value:d.nome,         w:LW}]);
+  drawRow([{label:'CPF',          value:d.cpf,          w:LW/2},{label:'RG',        value:d.rg,         w:LW/2}]);
+  drawRow([{label:'Estado civil', value:d.estadoCivil,  w:LW/2},{label:'Profissão', value:d.profissao,  w:LW/2}]);
+  drawRow([{label:'Nacionalidade',value:d.nacionalidade,w:LW/2},{label:'Nascimento',value:d.nascimento, w:LW/2}]);
+  drawRow([{label:'Endereço',     value:d.endereco,     w:LW}]);
+  w.y += lh;
+
+  // OUTORGADOS
+  doc.setFont('times','bold'); doc.setFontSize(12); doc.setTextColor(...AZUL);
+  doc.text('Outorgados / Advogados:', ML, w.y);
+  w.y += 3;
+
+  doc.setFontSize(11);
+  const a1b='Rafaely Kelly Albuquerque Farias', a1n=', brasileira, casada, OAB/AL: 19.712;';
+  const a2b='Murilo Albuquerque Farias Pereira da Silva', a2n=', brasileiro, casado, OAB/AL: 19.325;';
+  const a3='Todos com endere\u00e7o profissional sito \u00e0 Av. Muniz Falc\u00e3o \u2013 Barro Duro, Mace\u00ed\u00f3 \u2013 AL \u2013 CEP 57045-000.';
+  doc.setFont('times','bold');
+  const bxH = (doc.splitTextToSize(a1b+a1n,LW-5).length + doc.splitTextToSize(a2b+a2n,LW-5).length + doc.splitTextToSize(a3,LW-5).length) * lh + 4;
+  doc.setDrawColor(80,80,80); doc.setLineWidth(0.25);
+  doc.rect(ML, w.y, LW, bxH);
+  let by = w.y + lh;
+  doc.setFont('times','bold'); doc.setFontSize(11); doc.setTextColor(...PRET);
+  doc.text(a1b, ML+3, by);
+  const w1b = doc.getTextWidth(a1b);
+  doc.setFont('times','normal'); doc.setFontSize(11);
+  doc.text(a1n, ML+3+w1b, by); by += lh;
+  doc.setFont('times','bold'); doc.setFontSize(11);
+  doc.text(a2b, ML+3, by);
+  const w2b = doc.getTextWidth(a2b);
+  doc.setFont('times','normal'); doc.setFontSize(11);
+  doc.text(a2n, ML+3+w2b, by); by += lh;
+  const l3 = doc.splitTextToSize(a3, LW-5);
+  l3.forEach(l => { doc.text(l, ML+3, by); by += lh; });
+  w.y += bxH + lh; // espaço antes OBJETO
+
+  // PARÁGRAFOS
+  await labelPara('OBJETO:', `Representar o(a) OUTORGANTE, promovendo a defesa dos seus direitos e interesses, podendo, para tanto, propor quaisquer a\u00e7\u00f5es Administrativas ou Judiciais, medidas incidentais, acompanhar processos em qualquer Ju\u00edzo, Inst\u00e2ncia e Tribunal, inclusive na propositura de A\u00e7\u00e3o de ${d.assunto||'[ASSUNTO]'} perante o Foro da Comarca de ${d.foro||'[FORO]'}.`);
+  await labelPara('PODERES GERAIS:', 'Por meio deste instrumento particular de mandato constituo meu bastante procurador os outorgados acima qualificados e, assim, concedo-lhe os poderes inerentes a cl\u00e1usula "Ad judicia et extra", de modo que possa atuar em seara administrativa e judicial, em qualquer Tribunal, Ju\u00edzo, \u00f3rg\u00e3os ou inst\u00e2ncias que se fa\u00e7am necess\u00e1rios, em foro geral, desde que respeitando os limites da lei, e em defesa dos direitos do outorgante, agindo em seu nome isoladamente ou em conjunto, especialmente para propor a\u00e7\u00e3o. Permitindo, portanto, que o OUTORGADO promova qualquer medida judicial e administrativa, assinar termos, substabelecer, com e sem reserva de poderes ajuizar a\u00e7\u00f5es, conduzir os processos, interpor recursos, al\u00e9m de ter pleno poder para solicitar, providenciar e ter acesso a documentos de qualquer natureza, tendo poder at\u00e9 mesmo para substabelecer este a outrem, com ou sem reserva de poderes, dando tudo por bom firme e valioso para poderem ser realizados todo e qualquer ato que se fa\u00e7a necess\u00e1rio ao fiel cumprimento deste mandato.');
+  await labelPara('PODERES ESPECIAIS:', 'A presente procura\u00e7\u00e3o outorga ao advogado acima qualificado, os poderes necess\u00e1rios para tudo fazer, praticar, firmar, assinar, requerer, dando-lhe ainda poderes especiais que o habilitam a receber e dar quita\u00e7\u00e3o, confessar, firmar compromisso, desistir, realizar acordo, transigir, al\u00e9m de englobar ainda a sua atua\u00e7\u00e3o perante o recebimento de notifica\u00e7\u00f5es, cita\u00e7\u00f5es e demais intima\u00e7\u00f5es. Por meio deste documento s\u00e3o cedidos poderes para o OUTORGADO receber valores, levantar ou receber requisi\u00e7\u00f5es de pequeno valor e alvar\u00e1s, realizar pedido \u00e0 justi\u00e7a gratuita e assinar declara\u00e7\u00e3o de hipossufici\u00eancia econ\u00f4mica, respeitando a Lei 3.105/2015.');
+  await labelPara('VALIDADE DESTE DOCUMENTO:', 'Este documento possui validade indeterminada, podendo ser utilizado pelo outorgado at\u00e9 que situa\u00e7\u00e3o em quest\u00e3o seja resolvida.');
+
+  // ASSINATURA
+  w.y += 3;
+  doc.setFont('times','normal'); doc.setFontSize(12); doc.setTextColor(...PRET);
+  doc.text(`Mace\u00ed\u00f3/AL, ${d.data}`, 105, w.y, { align:'center' });
+  w.y += 8;
+  doc.setDrawColor(60,60,60); doc.setLineWidth(0.5);
+  doc.line(ML+30, w.y, MR-30, w.y);
+  w.y += 4;
+  doc.setFont('times','normal'); doc.setFontSize(11);
+  doc.text(d.nome, 105, w.y, { align:'center' });
+  w.y += 4;
+  doc.text(d.cpf, 105, w.y, { align:'center' });
+}
+
+
+// ─────────────────────────────────────────────────────
+// DECLARAÇÃO DE HIPOSSUFICIÊNCIA
+// ─────────────────────────────────────────────────────
+async function renderHipossuficiencia(w, d) {
+  await w.writeTitle('DECLARAÇÃO DE HIPOSSUFICIÊNCIA', false, true, [40,40,40]);
+
+  await w.writeParagraph(`Eu, ${d.nome}, ${d.nacionalidade}, ${d.estadoCivil}, ${d.profissao}, inscrito(a) no RG sob o n.º ${d.rg}, portador(a) do CPF n.º ${d.cpf}, residente e domiciliado(a) em ${d.endereco}, declaro, para todos os fins de direito e sob as penas da lei, que não tenho condições de arcar com as despesas inerentes ao presente processo, sem prejuízo do meu sustento e de minha família, necessitando, portanto, da Gratuidade da Justiça, nos termos do art. 98 e seguintes da Lei 13.105/2015 (Código de Processo Civil).`, { spaceBefore: 4 });
+
+  await w.writeParagraph('SOLICITO, ainda, que o benefício se estenda a todos os atos do processo.');
+
+  await w.writeParagraph('Declaro, ainda, que tenho conhecimento das sanções penais que estarei sujeito(a) caso inverídica a declaração prestada, sobretudo a disciplinada no art. 299 do Código Penal.');
+
+  await w.writeParagraph('Por ser verdade, firmo o presente.', { spaceAfter: 4 });
+
+  await w.writeAssSign(d);
+}
+
+// ─────────────────────────────────────────────────────
+// DECLARAÇÃO DE RESIDÊNCIA
+// ─────────────────────────────────────────────────────
+async function renderResidencia(w, d) {
+  await w.writeTitle('DECLARAÇÃO DE RESIDÊNCIA', false, true, [40,40,40]);
+
+  await w.writeParagraph(`Eu, ${d.nome}, ${d.nacionalidade}, ${d.estadoCivil}, ${d.profissao}, inscrito(a) no RG sob o n.º ${d.rg}, portador(a) do CPF n.º ${d.cpf}, na falta de documentos para comprovação de residência, em conformidade com o disposto na Lei 7.115, de 29 de agosto de 1983, DECLARO para os devidos fins, sob penas da Lei, ser residente e domiciliado(a) no endereço ${d.endereco}.`, { spaceBefore: 4 });
+
+  await w.writeParagraph('Por ser verdade, firmo a presente declaração para que produza os efeitos legais, ciente de que a falsidade de seu conteúdo pode implicar na imputação de sanções civis, administrativas, bem como na sanção penal prevista no art. 299 do Código Penal, conforme transcrição abaixo:');
+
+  await w.writeParagraph('Art. 299 — Omitir, em documento público ou particular, declaração que nele deveria constar, ou nele inserir ou fazer inserir declaração falsa ou diversa da que devia ser escrita, com o fim de prejudicar direito, criar obrigação ou alterar a verdade sobre fato juridicamente relevante. Pena: reclusão de 1 (um) a 5 (cinco) anos e multa, se o documento é público e reclusão de 1 (um) a 3 (três) anos, se o documento é particular.', { indent: 8, spaceAfter: 4 });
+
+  await w.writeAssSign(d);
+}
+
+// ─── UTILS ───
+function porExtenso(num) {
+  const map = { '10': 'dez', '15': 'quinze', '20': 'vinte', '25': 'vinte e cinco', '30': 'trinta', '35': 'trinta e cinco' };
+  return map[String(num)] || String(num);
+}
+</script>
+</body>
+</html>
